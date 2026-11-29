@@ -18,6 +18,8 @@ class Satellite:
     def update_battery(self):
         if self.sunlight:
             self.battery += 5.0
+        elif self.mode == "SAFE MODE":
+            self.battery -= 2.0
         else:
             self.battery -= 8.0
 
@@ -33,7 +35,18 @@ class Satellite:
         else:
             self.temperature -= 3.0
 
+    def check_health(self):
+        if self.battery <= 20:
+            self.mode = "SAFE MODE"
+        elif self.temperature >= 60:
+            self.mode = "SAFE MODE"
+        elif self.temperature <= -20:
+            self.mode = "SAFE MODE"
+        else:
+            self.mode = "NORMAL"
+
     def advance_time(self):
         self.update_battery()
         self.update_temperature()
+        self.check_health()
         self.elapsed_time += 10
