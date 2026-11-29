@@ -14,3 +14,19 @@ class Satellite:
         print(f"Sunlight: {self.sunlight}")
         print(f"Operating mode: {self.mode}")
         print(f"Elapsed time: {self.elapsed_time} minutes")
+
+    def update_battery(self):
+        if self.sunlight:
+            self.battery += 5.0
+        else:
+            self.battery -= 8.0
+
+        if self.battery > 100:
+            self.battery = 100.0
+
+        if self.battery < 0:
+            self.battery = 0.0
+
+    def advance_time(self):
+        self.update_battery()
+        self.elapsed_time += 10
