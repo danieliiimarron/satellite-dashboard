@@ -27,6 +27,13 @@ class Satellite:
         if self.battery < 0:
             self.battery = 0.0
 
+    def update_temperature(self):
+        if self.sunlight:
+            self.temperature += 2.0
+        else:
+            self.temperature -= 3.0
+
     def advance_time(self):
         self.update_battery()
+        self.update_temperature()
         self.elapsed_time += 10
