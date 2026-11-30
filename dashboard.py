@@ -33,6 +33,12 @@ with col4:
 
 st.divider()
 
+if satellite1.destroyed:
+    st.error("CRITICAL FAILURE: Satellite destroyed!")
+    st.subheader("SIGNAL LOST")
+    st.write("Houston, we have a slightly bigger problem.")
+    st.caption("Satellite successfully converted into multiple smaller satellites.")
+
 st.subheader("Simulation Controls")
 
 sunlight = st.checkbox(
@@ -42,7 +48,7 @@ sunlight = st.checkbox(
 
 satellite1.sunlight = sunlight
 
-if st.button("Advance 10 Minutes"):
+if st.button("Advance 10 Minutes", disabled=satellite1.destroyed):
     satellite1.advance_time()
     st.rerun()
 

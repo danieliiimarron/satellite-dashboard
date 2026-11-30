@@ -13,6 +13,9 @@ class Satellite:
         self.velocity = None        # Velocity of the satellite, in kilometres per hour
         self.visibility = None      # Visibility of satellite (daylight, eclipsed)
 
+        self.safe_mode_time = 0
+        self.destroyed = False
+
     def display_status(self):
         print(f"Satellite: {self.name}")
         print(f"Battery: {self.battery:.1f}%")
@@ -52,10 +55,14 @@ class Satellite:
             self.mode = "NORMAL"
 
     def advance_time(self):
+        if self.destroyed:
+            return
         self.update_battery()
         self.update_temperature()
         self.check_health()
         self.elapsed_time += 10
+        self.check_critical_failure()
+
 
     def update_orbital_data(self, data):
         if data is not None:
@@ -76,3 +83,13 @@ class Satellite:
         print(f"Altitude: {self.altitude:.2f} km")
         print(f"Velocity: {self.velocity:.2f} km/h")
         print(f"Visibility: {self.visibility}")
+
+    def check_critical_failure(self):
+        if self.mode == "SAFE MODE":
+            self.safe_mode_time += 10
+        else:
+            self.safe_mode_time = 0
+
+        if self.safe_mode_time >= 30:
+            self.destroyed = True
+            self.mode = "DESTROYED"
