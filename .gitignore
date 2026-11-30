@@ -5,3 +5,7 @@ __pycache__/
 .vscode/
 .env
 telemetry.csv
+
+# Third-party media assets
+assets/*.gif
+assets/*.mp3
