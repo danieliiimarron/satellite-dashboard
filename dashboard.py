@@ -2,6 +2,21 @@ import streamlit as st
 from satellite import Satellite
 import base64
 import streamlit.components.v1 as components
+import pandas as pd
+import altair as alt
+
+def record_telemetry(event="Time Advance"):
+    satellite = st.session_state.satellite
+
+    st.session_state.history.append(
+        {
+            "Time": satellite.elapsed_time,
+            "Battery": satellite.battery,
+            "Temperature": satellite.temperature,
+            "Mode": satellite.mode,
+            "Event": event
+        }
+    )
 
 def play_explosion():
     with open("assets/explosion.gif", "rb") as file:
@@ -134,6 +149,7 @@ def confirm_advance():
     with col1:
         if st.button("Yes, continue"):
             satellite1.advance_time()
+            record_telemetry()
             st.rerun()
 
     with col2:
@@ -177,6 +193,17 @@ if "satellite" not in st.session_state:
     st.session_state.satellite = Satellite("SAT-01")
 
 satellite1 = st.session_state.satellite
+
+if "history" not in st.session_state:
+    st.session_state.history = [
+        {
+            "Time": satellite1.elapsed_time,
+            "Battery": satellite1.battery,
+            "Temperature": satellite1.temperature,
+            "Mode": satellite1.mode,
+            "Event": "Mission Initialized"
+        }
+    ]
 
 if "sunlight_control" not in st.session_state:
     st.session_state.sunlight_control = satellite1.sunlight
@@ -266,6 +293,7 @@ if satellite1.mode == "SAFE MODE":
             or satellite1.battery < 10
         ):
             satellite1.emergency_cooling()
+            record_telemetry()
             st.rerun()
 
     with col2:
@@ -275,6 +303,7 @@ if satellite1.mode == "SAFE MODE":
             or satellite1.battery < 10
         ):
             satellite1.emergency_heating()
+            record_telemetry()
             st.rerun()
 
     with col3:
@@ -284,6 +313,7 @@ if satellite1.mode == "SAFE MODE":
             or satellite1.battery > Satellite.LOW_BATTERY
         ):
             satellite1.emergency_power()
+            record_telemetry()
             st.rerun()
 
 else:
@@ -300,6 +330,7 @@ if st.button("Advance 10 Minutes", disabled=satellite1.destroyed):
 
     else:
         satellite1.advance_time()
+        record_telemetry()
         st.rerun()
 
 st.divider()
@@ -310,7 +341,139 @@ def reset_simulation():
     st.session_state.safe_mode_notified = False
     st.session_state.sunlight_control = True
 
+    if "history" in st.session_state:
+        del st.session_state.history
+
 st.button(
     "Reset Simulation",
     on_click=reset_simulation
+)
+
+st.divider()
+
+st.subheader("Live Telemetry")
+
+df = pd.DataFrame(st.session_state.history)
+
+df["Reading"] = df.index
+
+emergency_df = df[df["Event"].isin([
+    "Emergency Cooling",
+    "Emergency Heating",
+    "Reserve Power Activated"
+])]
+
+col1, col2 = st.columns(2)
+
+with col1:
+    st.subheader("Battery Charge History")
+
+    battery_chart = alt.Chart(df).mark_line(
+        color="#4C9AFF",
+        point=True
+    ).encode(
+        x=alt.X("Time:Q", title="Mission Time (min)"),
+        y=alt.Y(
+            "Battery:Q",
+            title="Battery Charge (%)",
+            scale=alt.Scale(domain=[0, 100])
+        ),
+        order="Reading:Q",
+        tooltip=["Time", "Battery", "Mode"]
+    ).properties(height=300)
+
+    battery_threshold = alt.Chart(
+        pd.DataFrame({
+            "Threshold": [Satellite.LOW_BATTERY]
+        })
+    ).mark_rule(
+        color="red",
+        strokeDash=[6, 4]
+    ).encode(
+        y="Threshold:Q"
+    )
+
+    battery_events = alt.Chart(emergency_df).mark_point(
+        color="#2ECC71",
+        filled=True,
+        size=100
+    ).encode(
+        x="Time:Q",
+        y="Battery:Q",
+        tooltip=["Time", "Battery", "Event"]
+    )
+
+    st.altair_chart(
+        battery_chart + battery_threshold + battery_events,
+        use_container_width=True
+    )
+
+with col2:
+    st.subheader("Temperature History")
+
+    temperature_chart = alt.Chart(df).mark_line(
+        color="#FFA94D",
+        point=True
+    ).encode(
+        x=alt.X("Time:Q", title="Mission Time (min)"),
+        y=alt.Y(
+            "Temperature:Q",
+            title="Temperature (°C)"
+        ),
+        order="Reading:Q",
+        tooltip=["Time", "Temperature", "Mode"]
+    ).properties(height=300)
+
+    temperature_thresholds = alt.Chart(
+        pd.DataFrame({
+            "Threshold": [
+                Satellite.LOW_TEMP,
+                Satellite.HIGH_TEMP
+            ]
+        })
+    ).mark_rule(
+        color="red",
+        strokeDash=[6, 4]
+    ).encode(
+        y="Threshold:Q"
+    )
+
+    temperature_events = alt.Chart(emergency_df).mark_point(
+        color="#2ECC71",
+        filled=True,
+        size=100
+    ).encode(
+        x="Time:Q",
+        y="Temperature:Q",
+        tooltip=["Time", "Temperature", "Event"]
+    )
+
+    st.altair_chart(
+        temperature_chart + temperature_thresholds + temperature_events,
+        use_container_width=True
+    )
+
+st.divider()
+
+with st.expander("View Telemetry Data"):
+    st.dataframe(
+        df.drop(columns=["Reading"]),
+        hide_index=True
+    )
+
+csv = df.drop(columns=["Reading"]).to_csv(
+    index=False
+).encode("utf-8")
+
+st.download_button(
+    label="Download Telemetry CSV",
+    data=csv,
+    file_name="satellite_telemetry.csv",
+    mime="text/csv"
+)
+
+st.caption(
+    "Blue: Battery | Orange: Temperature | "
+    "Red dashed lines: Critical thresholds | "
+    "Green dots: Emergency interventions"
 )
