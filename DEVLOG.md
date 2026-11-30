@@ -7,7 +7,7 @@ All timestamps are recorded in Central Standard Time (CST, UTC-6).
 
 ---
 
-## 2026-11-2, | 19:53 CST | Emergency Management and Stochastic Simulation
+## 2026-11-29 | 19:53 CST | Emergency Management and Stochastic Simulation
 
 ### Features implemented
 - Introduced randomized battery charging, discharging and temperature fluctuations.
@@ -74,3 +74,48 @@ All timestamps are recorded in Central Standard Time (CST, UTC-6).
 - Implement interactive geographic visualization.
 - Implement API error handling and automatic refresh.
 - Develop a dedicated mission event log.
+
+## 2026-11-29 | 22:25 CST | Live ISS Orbital Tracking
+
+### Features implemented
+- Integrated real-world ISS orbital data using the Where The ISS At? API.
+- Implemented live altitude, velocity, latitude, longitude, visibility and ground footprint metrics.
+- Developed an interactive geographic visualization using PyDeck.
+- Implemented API connection status indicators and error handling.
+- Preserved last known orbital data during connection failures.
+- Implemented configurable automatic refresh using Streamlit fragments.
+- Introduced five-second API response caching.
+- Implemented historical orbital position tracking and visualization.
+- Added antimeridian handling to prevent incorrect orbital trail rendering.
+- Implemented duplicate timestamp prevention.
+- Introduced a rolling history capacity of 500 orbital readings.
+- Added tracking duration and history capacity indicators.
+- Implemented orbital history clearing and CSV export.
+- Maintained separation between real-world orbital data and simulated satellite health data.
+
+### Problems encountered and resolved
+- Loss of API connectivity and unavailable orbital data.
+- Undefined refresh variables and function initialization order.
+- Incorrect indentation during fragment implementation.
+- Potential rendering of single-point orbital paths.
+- Missing emergency intervention labels in telemetry records.
+- Unexpected API response formats.
+
+### Concepts learned
+- REST API integration and JSON response validation.
+- HTTP error and exception handling.
+- API response caching and time-to-live configuration.
+- Independent component execution using Streamlit fragments.
+- Geographic visualization using PyDeck layers.
+- Antimeridian handling.
+- Rolling data history and duplicate prevention.
+- Unix timestamps and UTC conversion.
+- Lambda functions.
+- Fault-tolerant application design.
+
+### Next objectives
+- Implement a dedicated mission event logging system.
+- Introduce event severity classifications.
+- Track fault detection, emergency interventions and mission recovery.
+- Implement automated unit and integration testing.
+- Improve dashboard organization and prepare for deployment.

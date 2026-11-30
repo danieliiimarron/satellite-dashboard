@@ -4,6 +4,45 @@ import base64
 import streamlit.components.v1 as components
 import pandas as pd
 import altair as alt
+from api import get_iss_data
+from datetime import datetime, timezone
+import pydeck as pdk
+
+@st.cache_data(ttl=5, show_spinner=False)
+def fetch_iss_data():
+    return get_iss_data()
+
+def record_iss_position(data):
+    history = st.session_state.iss_history
+
+    if history and history[-1]["timestamp"] == data["timestamp"]:
+        return
+
+    history.append({
+        "latitude": data["latitude"],
+        "longitude": data["longitude"],
+        "altitude": data["altitude"],
+        "velocity": data["velocity"],
+        "timestamp": data["timestamp"]
+    })
+
+    if len(history) > 500:
+        history.pop(0)
+
+def clear_iss_history():
+    st.session_state.iss_history = []
+
+def refresh_iss_data():
+    new_data = fetch_iss_data()
+
+    if new_data is not None:
+        st.session_state.iss_data = new_data
+        st.session_state.iss_connection_status = "Connected"
+        record_iss_position(new_data)
+
+    else:
+        st.session_state.iss_connection_status = "Disconnected"
+        fetch_iss_data.clear()
 
 def record_telemetry(event="Time Advance"):
     satellite = st.session_state.satellite
@@ -192,6 +231,15 @@ if "explosion_played" not in st.session_state:
 if "satellite" not in st.session_state:
     st.session_state.satellite = Satellite("SAT-01")
 
+if "iss_data" not in st.session_state:
+    st.session_state.iss_data = None
+
+if "iss_connection_status" not in st.session_state:
+    st.session_state.iss_connection_status = "Not Connected"
+
+if "iss_history" not in st.session_state:
+    st.session_state.iss_history = []
+
 satellite1 = st.session_state.satellite
 
 if "history" not in st.session_state:
@@ -293,7 +341,7 @@ if satellite1.mode == "SAFE MODE":
             or satellite1.battery < 10
         ):
             satellite1.emergency_cooling()
-            record_telemetry()
+            record_telemetry("Emergency Cooling")
             st.rerun()
 
     with col2:
@@ -303,7 +351,7 @@ if satellite1.mode == "SAFE MODE":
             or satellite1.battery < 10
         ):
             satellite1.emergency_heating()
-            record_telemetry()
+            record_telemetry("Emergency Heating")
             st.rerun()
 
     with col3:
@@ -313,7 +361,7 @@ if satellite1.mode == "SAFE MODE":
             or satellite1.battery > Satellite.LOW_BATTERY
         ):
             satellite1.emergency_power()
-            record_telemetry()
+            record_telemetry("Reserve Power Activated")
             st.rerun()
 
 else:
@@ -477,3 +525,281 @@ st.caption(
     "Red dashed lines: Critical thresholds | "
     "Green dots: Emergency interventions"
 )
+
+st.divider()
+
+st.header("Live ISS Orbital Tracking")
+
+st.caption(
+    "Real-world orbital data provided by Where The ISS At? "
+    "Independent of simulated satellite health data."
+)
+
+refresh_col1, refresh_col2 = st.columns(2)
+
+with refresh_col1:
+    auto_refresh = st.toggle(
+        "Enable Automatic ISS Tracking",
+        value=False
+    )
+
+with refresh_col2:
+    refresh_interval = st.selectbox(
+        "Refresh Interval",
+        options=[5, 10, 15, 30, 60],
+        index=1,
+        format_func=lambda seconds: f"{seconds} seconds",
+        disabled=not auto_refresh
+    )
+
+@st.fragment(
+    run_every=refresh_interval if auto_refresh else None
+)
+def display_iss_tracker():
+
+    manual_refresh = st.button("Refresh Orbital Data")
+
+    if manual_refresh or auto_refresh:
+        with st.spinner("Retrieving ISS orbital data..."):
+            refresh_iss_data()
+
+    iss_data = st.session_state.iss_data
+
+    connection_status = st.session_state.iss_connection_status
+
+    if connection_status == "Connected":
+        st.success("ISS API Connected")
+
+    elif connection_status == "Disconnected":
+
+        if iss_data is not None:
+            st.warning(
+                "ISS API Disconnected. Displaying last known orbital data."
+            )
+
+        else:
+            st.error(
+                "Unable to retrieve ISS orbital data. Please try again."
+            )
+
+    else:
+        st.info("ISS API awaiting connection.")
+
+    if iss_data is not None:
+
+        orbital_col1, orbital_col2, orbital_col3, orbital_col4 = st.columns(4)
+
+        orbital_col1.metric(
+            "Altitude",
+            f"{iss_data['altitude']:.2f} km"
+        )
+
+        orbital_col2.metric(
+            "Orbital Velocity",
+            f"{iss_data['velocity']:,.2f} km/h"
+        )
+
+        orbital_col3.metric(
+            "Latitude",
+            f"{iss_data['latitude']:.4f}°"
+        )
+
+        orbital_col4.metric(
+            "Longitude",
+            f"{iss_data['longitude']:.4f}°"
+        )
+
+        info_col1, info_col2, info_col3 = st.columns(3)
+
+        info_col1.metric(
+            "Visibility",
+            iss_data["visibility"].title()
+        )
+
+        info_col2.metric(
+            "Ground Footprint",
+            f"{iss_data['footprint']:,.2f} km"
+        )
+
+        info_col3.metric(
+            "NORAD Satellite ID",
+            str(iss_data["id"])
+        )
+
+        last_updated = datetime.fromtimestamp(
+            iss_data["timestamp"],
+            tz=timezone.utc
+        )
+
+        st.caption(
+            f"Last updated: {last_updated.strftime('%Y-%m-%d | %H:%M:%S UTC')}"
+        )
+
+        st.subheader("ISS Geographic Position")
+
+        if connection_status == "Disconnected":
+            st.caption("Showing last known ISS position. Data may be outdated.")
+
+        map_data = pd.DataFrame({
+            "latitude": [iss_data["latitude"]],
+            "longitude": [iss_data["longitude"]],
+            "name": ["International Space Station"],
+            "altitude": [iss_data["altitude"]],
+            "velocity": [iss_data["velocity"]]
+        })
+
+        view_state = pdk.ViewState(
+            latitude=iss_data["latitude"],
+            longitude=iss_data["longitude"],
+            zoom=1.5,
+            pitch=0,
+            bearing=0
+        )
+
+        iss_layer = pdk.Layer(
+            "ScatterplotLayer",
+            data=map_data,
+            get_position="[longitude, latitude]",
+            get_color=[0, 200, 255, 220],
+            get_radius=100000,
+            radius_min_pixels=7,
+            pickable=True
+        )
+
+        history_df = pd.DataFrame(
+            st.session_state.iss_history
+        )
+
+        orbital_paths = []
+        current_path = []
+
+        for _, position in history_df.iterrows():
+
+            longitude = position["longitude"]
+            latitude = position["latitude"]
+
+            if current_path:
+                previous_longitude = current_path[-1][0]
+
+                if abs(longitude - previous_longitude) > 180:
+                    if len(current_path) >= 2:
+                        orbital_paths.append(current_path)
+
+                    current_path = []
+
+            current_path.append([longitude, latitude])
+
+        if len(current_path) >= 2:
+            orbital_paths.append(current_path)
+
+        trail_data = pd.DataFrame({
+            "path": orbital_paths
+        })
+
+        trail_layer = pdk.Layer(
+            "PathLayer",
+            data=trail_data,
+            get_path="path",
+            get_color=[0, 200, 255, 160],
+            get_width=3,
+            width_units="pixels",
+            pickable=False
+        )
+
+        tooltip = {
+            "html": (
+                "<b>{name}</b><br>"
+                "Latitude: {latitude}°<br>"
+                "Longitude: {longitude}°<br>"
+                "Altitude: {altitude} km<br>"
+                "Velocity: {velocity} km/h"
+            ),
+            "style": {
+                "backgroundColor": "#111827",
+                "color": "white"
+            }
+        }
+
+        iss_map = pdk.Deck(
+            layers=[trail_layer, iss_layer],
+            initial_view_state=view_state,
+            map_style="dark",
+            tooltip=tooltip
+        )
+
+        st.pydeck_chart(iss_map)
+
+        history_count = len(st.session_state.iss_history)
+
+        tracking_duration = 0
+
+        if history_count > 1:
+            first_timestamp = st.session_state.iss_history[0]["timestamp"]
+            last_timestamp = st.session_state.iss_history[-1]["timestamp"]
+
+            tracking_duration = last_timestamp - first_timestamp
+
+        history_col1, history_col2, history_col3 = st.columns(3)
+
+        history_col1.metric(
+            "Recorded Positions",
+            f"{history_count}/500"
+        )
+
+        history_col2.metric(
+            "Tracking Duration",
+            f"{tracking_duration / 60:.2f} min"
+        )
+
+        history_col3.metric(
+            "History Capacity",
+            f"{history_count / 500 * 100:.1f}%"
+        )
+
+        st.progress(history_count / 500)
+
+        st.button(
+            "Clear Orbital History",
+            on_click=clear_iss_history,
+            disabled=history_count == 0
+        )
+
+        if st.session_state.iss_history:
+
+            orbital_df = pd.DataFrame(
+                st.session_state.iss_history
+            )
+
+            orbital_df["timestamp"] = pd.to_datetime(
+                orbital_df["timestamp"],
+                unit="s",
+                utc=True
+            )
+
+            with st.expander("View Orbital History"):
+                st.dataframe(
+                    orbital_df,
+                    hide_index=True
+                )
+
+            orbital_csv = orbital_df.to_csv(
+                index=False
+            ).encode("utf-8")
+
+            st.download_button(
+                label="Download Orbital History CSV",
+                data=orbital_csv,
+                file_name="iss_orbital_history.csv",
+                mime="text/csv",
+                key="orbital_csv_download",
+                on_click="ignore"
+            )
+
+        with st.expander("View Raw API Response"):
+            st.json(iss_data)
+
+    elif connection_status == "Not Connected":
+        st.info("Press Refresh Orbital Data to retrieve ISS information.")
+
+
+display_iss_tracker()

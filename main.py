@@ -10,8 +10,6 @@ def main():
 
     print()
     satellite1.display_orbital_data()
-
-    satellite1.display_orbital_data()
     print()
 
     initialize_log()
