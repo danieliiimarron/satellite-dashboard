@@ -164,7 +164,7 @@ All timestamps are recorded in Central Standard Time (CST, UTC-6).
 - Test mission event logging and API error handling.
 - Improve application organization, documentation and deployment readiness.
 
-## 2026 | 23:06 CST | Automated Testing and Continuous Integration
+## 2026-11-29 | 23:06 CST | Automated Testing and Continuous Integration
 
 ### Implemented
 - Configured pytest and pytest-cov.
@@ -192,3 +192,34 @@ All timestamps are recorded in Central Standard Time (CST, UTC-6).
 Established an automated software testing framework
 for validating core system functionality and detecting
 regressions during future development.
+
+## 2026-11-29 | 23:33 CST | Code Documentation and Project Polish
+
+### Implemented
+- Added explanatory comments and function docstrings.
+- Organized source code into clearly defined sections.
+- Improved dashboard portability using pathlib.
+- Added graceful fallback for missing media assets.
+- Improved ISS geographic visualization.
+- Clarified simulated and real-world data sources.
+- Captured six dashboard screenshots.
+- Created comprehensive GitHub project documentation.
+- Added system architecture and state machine diagrams.
+- Documented installation and testing procedures.
+- Documented engineering concepts and system limitations.
+
+### Concepts Learned
+- Code documentation and maintainability
+- Absolute and relative filesystem paths
+- Graceful degradation
+- Software portability
+- Markdown documentation
+- Mermaid diagrams
+- System architecture
+- Finite-state machines
+- Continuous integration status badges
+
+### Outcome
+Prepared the project for public deployment and
+professional portfolio presentation while improving
+source code readability and maintainability.
