@@ -1,8 +1,13 @@
+# ====================================================================
+# CSV STORAGE CONFIGURATION
+# ====================================================================
+
 import csv
 
 FILENAME = "telemetry.csv"
 
 def initialize_log():
+    """Create or overwrite the CLI telemetry CSV with its column headers."""
     with open(FILENAME, "w", newline="") as file:
         writer = csv.writer(file)
 
@@ -21,6 +26,7 @@ def initialize_log():
         ])
 
 def log_telemetry(satellite):
+    """Append one snapshot of the satellite to the CLI telemetry CSV."""
     with open(FILENAME, "a", newline="") as file:
         writer = csv.writer(file)
 

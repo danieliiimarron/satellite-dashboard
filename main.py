@@ -1,8 +1,13 @@
+# ====================================================================
+# CLI DEPENDENCIES
+# ====================================================================
+
 from satellite import Satellite
 from api import get_iss_data
 from telemetry import initialize_log, log_telemetry
 
 def main():
+    """Run a six-step terminal simulation and save initial and subsequent telemetry snapshots."""
     satellite1 = Satellite("SAT-01")
 
     data = get_iss_data()

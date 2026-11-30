@@ -1,3 +1,7 @@
+# ====================================================================
+# IMPORTS AND DEPENDENCIES
+# ====================================================================
+
 import streamlit as st
 from satellite import Satellite
 import base64
@@ -10,11 +14,17 @@ import pydeck as pdk
 from mission_log import MissionLog
 from html import escape
 
+# ====================================================================
+# ISS API CACHING AND ORBITAL HISTORY
+# ====================================================================
+
 @st.cache_data(ttl=5, show_spinner=False)
 def fetch_iss_data():
+    """Fetch orbital data through a short-lived Streamlit cache."""
     return get_iss_data()
 
 def record_iss_position(data):
+    """Store unique timestamped ISS readings and limit history to 500 positions."""
     history = st.session_state.iss_history
 
     if history and history[-1]["timestamp"] == data["timestamp"]:
@@ -32,9 +42,11 @@ def record_iss_position(data):
         history.pop(0)
 
 def clear_iss_history():
+    """Clear the orbital history independently of the simulated mission."""
     st.session_state.iss_history = []
 
 def refresh_iss_data():
+    """Refresh ISS data while preserving the last successful reading if a request fails."""
     new_data = fetch_iss_data()
 
     if new_data is not None:
@@ -46,7 +58,12 @@ def refresh_iss_data():
         st.session_state.iss_connection_status = "Disconnected"
         fetch_iss_data.clear()
 
+# ====================================================================
+# SIMULATED TELEMETRY AND MISSION EVENT MANAGEMENT
+# ====================================================================
+
 def record_telemetry(event="Time Advance"):
+    """Append a simulated health snapshot and its triggering event to session history."""
     satellite = st.session_state.satellite
 
     st.session_state.history.append(
@@ -60,6 +77,7 @@ def record_telemetry(event="Time Advance"):
     )
 
 def log_mission_event(severity, message):
+    """Record an event at the current simulated mission time."""
     satellite = st.session_state.satellite
 
     st.session_state.mission_log.log_event(
@@ -69,6 +87,7 @@ def log_mission_event(severity, message):
     )
 
 def get_satellite_state():
+    """Capture the health state needed to compare transitions before and after an action."""
     satellite = st.session_state.satellite
 
     return {
@@ -80,8 +99,10 @@ def get_satellite_state():
 
 def detect_mission_events(previous_state):
 
+    """Compare state snapshots and log newly detected faults, recoveries and mode changes."""
     current_state = get_satellite_state()
 
+    # Sets make it possible to identify only newly added or removed faults.
     previous_faults = set(previous_state["faults"])
     current_faults = set(current_state["faults"])
 
@@ -120,6 +141,7 @@ def detect_mission_events(previous_state):
                 "Satellite destroyed. Mission terminated."
             )
 
+    # Warn once when the timer crosses the final ten-minute threshold.
     critical_threshold = Satellite.FAILURE_TIME - 10
 
     if current_state["mode"] == "SAFE MODE":
@@ -139,7 +161,12 @@ def detect_mission_events(previous_state):
                 f"{remaining} minutes remaining."
             )
 
+# ====================================================================
+# SIMULATION AND EMERGENCY ACTION ORCHESTRATION
+# ====================================================================
+
 def advance_simulation():
+    """Advance the model, record telemetry and detect resulting mission events."""
     satellite = st.session_state.satellite
 
     previous_state = get_satellite_state()
@@ -152,6 +179,7 @@ def advance_simulation():
 
 def perform_emergency_action(action):
 
+    """Validate and execute an intervention, then record telemetry and resulting transitions."""
     satellite = st.session_state.satellite
 
     previous_state = get_satellite_state()
@@ -199,8 +227,13 @@ def perform_emergency_action(action):
 
     detect_mission_events(previous_state)
 
+# ====================================================================
+# MISSION CONSOLE HTML RENDERING
+# ====================================================================
+
 def render_mission_console(events):
 
+    """Render newest-first, severity-coloured event messages as escaped HTML."""
     console_html = """
     <div style="
         background-color: #101820;
@@ -254,7 +287,12 @@ def render_mission_console(events):
 
     st.html(console_html)
 
+# ====================================================================
+# BROWSER MEDIA EFFECTS
+# ====================================================================
+
 def play_explosion():
+    """Embed the local explosion animation and audio in a browser overlay."""
     with open("assets/explosion.gif", "rb") as file:
         gif = base64.b64encode(file.read()).decode()
 
@@ -347,6 +385,7 @@ def play_explosion():
     """, height=0)
 
 def clear_explosion():
+    """Remove any remaining explosion overlay from the browser."""
     components.html("""
         <script>
             const overlay = parent.document.getElementById(
@@ -365,8 +404,13 @@ def clear_explosion():
         </script>
     """, height=0)
 
+# ====================================================================
+# EMERGENCY DIALOGS
+# ====================================================================
+
 @st.dialog("⚠ Emergency Confirmation")
 def confirm_advance():
+    """Ask for confirmation before advancing a mission already in safe mode."""
     st.error("Are you sure you want to keep going?")
 
     st.write("The satellite is currently in safe mode.")
@@ -393,6 +437,7 @@ def confirm_advance():
 
 @st.dialog("⚠ Safe Mode Activated")
 def safe_mode_alert():
+    """Display recovery guidance when safe mode is first activated."""
     st.error("A critical satellite fault has been detected!")
 
     for fault in satellite1.get_faults():
@@ -412,12 +457,17 @@ def safe_mode_alert():
     if st.button("Acknowledge Warning"):
         st.rerun()
 
+# ====================================================================
+# PAGE CONFIGURATION AND PERSISTENT SESSION STATE
+# ====================================================================
+
 st.set_page_config(
     page_title="Satellite Mission Control",
     page_icon="🛰️",
     layout="wide"
 )
 
+# Streamlit reruns this script on interactions; session state preserves mission data.
 if "safe_mode_notified" not in st.session_state:
     st.session_state.safe_mode_notified = False
 
@@ -461,6 +511,10 @@ if "history" not in st.session_state:
 if "sunlight_control" not in st.session_state:
     st.session_state.sunlight_control = satellite1.sunlight
 
+# ====================================================================
+# MISSION STATUS AND HEALTH METRICS
+# ====================================================================
+
 st.title("Satellite Mission Control")
 st.subheader("Satellite Health Monitoring System")
 
@@ -495,6 +549,10 @@ if satellite1.destroyed:
 else:
     clear_explosion()
 
+# ====================================================================
+# SIMULATION CONTROLS AND EMERGENCY RECOVERY
+# ====================================================================
+
 st.subheader("Simulation Controls")
 
 sunlight = st.checkbox(
@@ -503,6 +561,7 @@ sunlight = st.checkbox(
     disabled=satellite1.destroyed
 )
 
+# Log sunlight changes only when the value actually changes.
 if sunlight != satellite1.sunlight:
 
     if sunlight:
@@ -598,7 +657,12 @@ if st.button("Advance 10 Minutes", disabled=satellite1.destroyed):
 
 st.divider()
 
+# ====================================================================
+# MISSION RESET
+# ====================================================================
+
 def reset_simulation():
+    """Start a fresh simulated mission without clearing independent ISS tracking history."""
     st.session_state.satellite = Satellite("SAT-01")
     st.session_state.explosion_played = False
     st.session_state.safe_mode_notified = False
@@ -620,6 +684,10 @@ st.button(
 )
 
 st.divider()
+
+# ====================================================================
+# TELEMETRY CHARTS AND CSV EXPORT
+# ====================================================================
 
 st.subheader("Live Telemetry")
 
@@ -748,6 +816,10 @@ st.caption(
     "Green dots: Emergency interventions"
 )
 
+# ====================================================================
+# MISSION EVENT ANALYSIS, FILTERS AND EXPORT
+# ====================================================================
+
 st.header("Mission Control Event Console")
 
 st.caption(
@@ -810,6 +882,7 @@ with filter_col2:
         key="mission_search"
     )
 
+# Apply the severity filter before searching message text.
 if severity_filter == "All":
     filtered_events = mission_events
 
@@ -867,6 +940,10 @@ if mission_events:
 
 st.divider()
 
+# ====================================================================
+# LIVE ISS TRACKING CONTROLS
+# ====================================================================
+
 st.header("Live ISS Orbital Tracking")
 
 st.caption(
@@ -891,11 +968,16 @@ with refresh_col2:
         disabled=not auto_refresh
     )
 
+# ====================================================================
+# INDEPENDENTLY REFRESHING ISS DISPLAY
+# ====================================================================
+
 @st.fragment(
     run_every=refresh_interval if auto_refresh else None
 )
 def display_iss_tracker():
 
+    """Refresh and render orbital metrics, geographic trail, history and CSV export."""
     manual_refresh = st.button("Refresh Orbital Data")
 
     if manual_refresh or auto_refresh:
@@ -1012,6 +1094,7 @@ def display_iss_tracker():
         orbital_paths = []
         current_path = []
 
+        # Split paths at the antimeridian to avoid drawing a line across the entire map.
         for _, position in history_df.iterrows():
 
             longitude = position["longitude"]
@@ -1068,6 +1151,7 @@ def display_iss_tracker():
 
         st.pydeck_chart(iss_map)
 
+        # Tracking duration uses real API timestamps, not simulated mission time.
         history_count = len(st.session_state.iss_history)
 
         tracking_duration = 0

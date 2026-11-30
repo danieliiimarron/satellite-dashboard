@@ -1,9 +1,14 @@
 
+# ====================================================================
+# TIMESTAMP DEPENDENCIES
+# ====================================================================
+
 from datetime import datetime, timezone
 
 
 class MissionLog:
 
+    """Store timestamped mission events and provide filtering and summary counts."""
     SEVERITIES = (
         "INFO",
         "WARNING",
@@ -21,10 +26,12 @@ class MissionLog:
     }
 
     def __init__(self):
+        """Start with an empty event history."""
         self.events = []
 
     def log_event(self, mission_time, severity, message):
 
+        """Validate severity and append a UTC timestamp, simulated mission time and message."""
         if severity not in self.SEVERITIES:
             raise ValueError(f"Invalid severity: {severity}")
 
@@ -40,9 +47,11 @@ class MissionLog:
         self.events.append(event)
 
     def get_events(self):
+        """Return a shallow copy of the event list; contained dictionaries remain shared."""
         return self.events.copy()
 
     def get_events_by_severity(self, severity):
+        """Return copies of events matching the requested severity."""
         filtered_events = []
 
         for event in self.events:
@@ -52,9 +61,11 @@ class MissionLog:
         return filtered_events
 
     def clear_events(self):
+        """Remove all stored mission events."""
         self.events.clear()
 
     def get_statistics(self):
+        """Count events in each supported severity, including categories with zero events."""
         statistics = {}
 
         for severity in self.SEVERITIES:

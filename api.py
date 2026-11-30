@@ -1,8 +1,13 @@
+# ====================================================================
+# HTTP DEPENDENCY AND ENDPOINT
+# ====================================================================
+
 import requests
 
 URL = "https://api.wheretheiss.at/v1/satellites/25544"
 
 def get_iss_data():
+    """Fetch ISS data and validate its structure and required keys; return None on failure."""
     try:
         response = requests.get(URL, timeout=10)
         response.raise_for_status()
