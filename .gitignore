@@ -9,3 +9,9 @@ telemetry.csv
 # Third-party media assets
 assets/*.gif
 assets/*.mp3
+
+# Automated testing artifacts
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
