@@ -1101,7 +1101,7 @@ def display_iss_tracker():
         view_state = pdk.ViewState(
             latitude=iss_data["latitude"],
             longitude=iss_data["longitude"],
-            zoom=2.5,
+            zoom=1.5,
             pitch=0,
             bearing=0
         )
