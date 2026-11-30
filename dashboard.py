@@ -476,7 +476,7 @@ def safe_mode_alert():
 # ====================================================================
 
 st.set_page_config(
-    page_title="Satellite Mission Control",
+    page_title="Satellite Dashboard",
     page_icon="🛰️",
     layout="wide"
 )
