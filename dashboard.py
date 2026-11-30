@@ -13,6 +13,11 @@ from datetime import datetime, timezone
 import pydeck as pdk
 from mission_log import MissionLog
 from html import escape
+from pathlib import Path
+
+# Locate media assets relative to this Python file,
+# regardless of where the application is launched.
+ASSETS_DIR = Path(__file__).resolve().parent / "assets"
 
 # ====================================================================
 # ISS API CACHING AND ORBITAL HISTORY
@@ -292,13 +297,22 @@ def render_mission_console(events):
 # ====================================================================
 
 def play_explosion():
-    """Embed the local explosion animation and audio in a browser overlay."""
-    with open("assets/explosion.gif", "rb") as file:
+    """Display an explosion animation when the mission fails."""
+
+    gif_path = ASSETS_DIR / "explosion.gif"
+    audio_path = ASSETS_DIR / "explosion.mp3"
+
+    # Media effects are optional. Missing assets must not
+    # prevent the dashboard from displaying mission failure.
+    if not gif_path.is_file() or not audio_path.is_file():
+        return
+
+    with open(gif_path, "rb") as file:
         gif = base64.b64encode(file.read()).decode()
 
-    with open("assets/explosion.mp3", "rb") as file:
+    with open(audio_path, "rb") as file:
         audio = base64.b64encode(file.read()).decode()
-
+        
     components.html(f"""
         <script>
             const existingOverlay = parent.document.getElementById("explosion-overlay");
@@ -516,6 +530,18 @@ if "sunlight_control" not in st.session_state:
 # ====================================================================
 
 st.title("Satellite Mission Control")
+
+st.caption(
+    "Satellite health simulation, emergency recovery, "
+    "mission event analysis and live ISS orbital tracking."
+)
+
+st.info(
+    "Satellite battery, temperature and failure conditions "
+    "are simulated. ISS orbital information is retrieved "
+    "from a real external API."
+)
+
 st.subheader("Satellite Health Monitoring System")
 
 st.write(f"Satellite: {satellite1.name}")
@@ -601,12 +627,15 @@ if satellite1.mode == "SAFE MODE":
         st.error("CRITICAL FAILURE IMMINENT!")
         st.error("Immediate corrective action required!")
 
-        st.audio(
-            "assets/siren.mp3",
-            format="audio/mpeg",
-            autoplay=True,
-            loop=True
-        )
+        # Play the warning siren only when the asset is available.
+        siren_path = ASSETS_DIR / "siren.mp3"
+
+        if siren_path.is_file():
+            st.audio(
+                str(siren_path),
+                autoplay=True,
+                loop=True
+            )
 
     st.subheader("Emergency Recovery Systems")
 
@@ -1072,7 +1101,7 @@ def display_iss_tracker():
         view_state = pdk.ViewState(
             latitude=iss_data["latitude"],
             longitude=iss_data["longitude"],
-            zoom=1.5,
+            zoom=2.5,
             pitch=0,
             bearing=0
         )
