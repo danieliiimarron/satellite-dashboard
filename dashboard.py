@@ -7,6 +7,8 @@ import altair as alt
 from api import get_iss_data
 from datetime import datetime, timezone
 import pydeck as pdk
+from mission_log import MissionLog
+from html import escape
 
 @st.cache_data(ttl=5, show_spinner=False)
 def fetch_iss_data():
@@ -56,6 +58,201 @@ def record_telemetry(event="Time Advance"):
             "Event": event
         }
     )
+
+def log_mission_event(severity, message):
+    satellite = st.session_state.satellite
+
+    st.session_state.mission_log.log_event(
+        satellite.elapsed_time,
+        severity,
+        message
+    )
+
+def get_satellite_state():
+    satellite = st.session_state.satellite
+
+    return {
+        "mode": satellite.mode,
+        "faults": satellite.get_faults(),
+        "safe_mode_time": satellite.safe_mode_time,
+        "destroyed": satellite.destroyed
+    }
+
+def detect_mission_events(previous_state):
+
+    current_state = get_satellite_state()
+
+    previous_faults = set(previous_state["faults"])
+    current_faults = set(current_state["faults"])
+
+    new_faults = current_faults - previous_faults
+    resolved_faults = previous_faults - current_faults
+
+    for fault in sorted(new_faults):
+        log_mission_event(
+            "WARNING",
+            f"Fault detected: {fault}"
+        )
+
+    for fault in sorted(resolved_faults):
+        log_mission_event(
+            "SUCCESS",
+            f"Fault resolved: {fault}"
+        )
+
+    if previous_state["mode"] != current_state["mode"]:
+
+        if current_state["mode"] == "SAFE MODE":
+            log_mission_event(
+                "WARNING",
+                "Safe mode activated."
+            )
+
+        elif current_state["mode"] == "NORMAL":
+            log_mission_event(
+                "SUCCESS",
+                "Normal operation restored."
+            )
+
+        elif current_state["mode"] == "DESTROYED":
+            log_mission_event(
+                "CRITICAL",
+                "Satellite destroyed. Mission terminated."
+            )
+
+    critical_threshold = Satellite.FAILURE_TIME - 10
+
+    if current_state["mode"] == "SAFE MODE":
+
+        if (
+            previous_state["safe_mode_time"] < critical_threshold
+            and current_state["safe_mode_time"] >= critical_threshold
+        ):
+            remaining = (
+                Satellite.FAILURE_TIME
+                - current_state["safe_mode_time"]
+            )
+
+            log_mission_event(
+                "CRITICAL",
+                f"Critical failure imminent. "
+                f"{remaining} minutes remaining."
+            )
+
+def advance_simulation():
+    satellite = st.session_state.satellite
+
+    previous_state = get_satellite_state()
+
+    satellite.advance_time()
+
+    record_telemetry()
+
+    detect_mission_events(previous_state)
+
+def perform_emergency_action(action):
+
+    satellite = st.session_state.satellite
+
+    previous_state = get_satellite_state()
+
+    if action == "Emergency Cooling":
+
+        if satellite.destroyed or satellite.temperature < Satellite.HIGH_TEMP or satellite.battery < 10:
+            return
+
+        satellite.emergency_cooling()
+
+        log_mission_event(
+            "ACTION",
+            "Emergency cooling activated."
+        )
+
+    elif action == "Emergency Heating":
+
+        if satellite.destroyed or satellite.temperature > Satellite.LOW_TEMP or satellite.battery < 10:
+            return
+
+        satellite.emergency_heating()
+
+        log_mission_event(
+            "ACTION",
+            "Emergency heating activated."
+        )
+
+    elif action == "Reserve Power Activated":
+
+        if satellite.destroyed or not satellite.reserve_available or satellite.battery > Satellite.LOW_BATTERY:
+            return
+
+        satellite.emergency_power()
+
+        log_mission_event(
+            "ACTION",
+            "Reserve battery activated."
+        )
+
+    else:
+        raise ValueError(f"Unknown emergency action: {action}")
+
+    record_telemetry(action)
+
+    detect_mission_events(previous_state)
+
+def render_mission_console(events):
+
+    console_html = """
+    <div style="
+        background-color: #101820;
+        border: 1px solid #334155;
+        border-radius: 10px;
+        padding: 16px;
+        height: 350px;
+        overflow-y: auto;
+        font-family: monospace;
+        color: #E2E8F0;
+    ">
+    """
+
+    for event in reversed(events):
+
+        severity = event["Severity"]
+        color = MissionLog.SEVERITY_COLORS[severity]
+
+        timestamp = datetime.fromisoformat(
+            event["Timestamp"]
+        ).strftime("%H:%M:%S")
+
+        mission_time = event["Mission Time"]
+
+        message = escape(event["Message"])
+
+        console_html += f"""
+        <div style="
+            border-bottom: 1px solid #293544;
+            padding: 10px 0;
+        ">
+            <span style="color: #94A3B8;">
+                {timestamp} UTC |
+                T+{mission_time:03d} min |
+            </span>
+
+            <span style="
+                color: {color};
+                font-weight: bold;
+            ">
+                [{severity}]
+            </span>
+
+            <div style="margin-top: 5px;">
+                {message}
+            </div>
+        </div>
+        """
+
+    console_html += "</div>"
+
+    st.html(console_html)
 
 def play_explosion():
     with open("assets/explosion.gif", "rb") as file:
@@ -187,8 +384,7 @@ def confirm_advance():
 
     with col1:
         if st.button("Yes, continue"):
-            satellite1.advance_time()
-            record_telemetry()
+            advance_simulation()
             st.rerun()
 
     with col2:
@@ -239,6 +435,15 @@ if "iss_connection_status" not in st.session_state:
 
 if "iss_history" not in st.session_state:
     st.session_state.iss_history = []
+
+if "mission_log" not in st.session_state:
+    st.session_state.mission_log = MissionLog()
+
+    st.session_state.mission_log.log_event(
+        0,
+        "INFO",
+        "Mission SAT-01 initialized."
+    )
 
 satellite1 = st.session_state.satellite
 
@@ -298,6 +503,20 @@ sunlight = st.checkbox(
     disabled=satellite1.destroyed
 )
 
+if sunlight != satellite1.sunlight:
+
+    if sunlight:
+        log_mission_event(
+            "INFO",
+            "Satellite entered sunlight."
+        )
+
+    else:
+        log_mission_event(
+            "INFO",
+            "Satellite entered eclipse."
+        )
+
 satellite1.sunlight = sunlight
 
 if satellite1.mode == "SAFE MODE":
@@ -340,8 +559,7 @@ if satellite1.mode == "SAFE MODE":
             disabled=satellite1.temperature < Satellite.HIGH_TEMP
             or satellite1.battery < 10
         ):
-            satellite1.emergency_cooling()
-            record_telemetry("Emergency Cooling")
+            perform_emergency_action("Emergency Cooling")
             st.rerun()
 
     with col2:
@@ -350,8 +568,7 @@ if satellite1.mode == "SAFE MODE":
             disabled=satellite1.temperature > Satellite.LOW_TEMP
             or satellite1.battery < 10
         ):
-            satellite1.emergency_heating()
-            record_telemetry("Emergency Heating")
+            perform_emergency_action("Emergency Heating")
             st.rerun()
 
     with col3:
@@ -360,8 +577,7 @@ if satellite1.mode == "SAFE MODE":
             disabled=not satellite1.reserve_available
             or satellite1.battery > Satellite.LOW_BATTERY
         ):
-            satellite1.emergency_power()
-            record_telemetry("Reserve Power Activated")
+            perform_emergency_action("Reserve Power Activated")
             st.rerun()
 
 else:
@@ -377,8 +593,7 @@ if st.button("Advance 10 Minutes", disabled=satellite1.destroyed):
         confirm_advance()
 
     else:
-        satellite1.advance_time()
-        record_telemetry()
+        advance_simulation()
         st.rerun()
 
 st.divider()
@@ -391,6 +606,13 @@ def reset_simulation():
 
     if "history" in st.session_state:
         del st.session_state.history
+
+    st.session_state.mission_log.clear_events()
+
+    log_mission_event(
+        "INFO",
+        "Mission SAT-01 restarted."
+    )
 
 st.button(
     "Reset Simulation",
@@ -525,6 +747,123 @@ st.caption(
     "Red dashed lines: Critical thresholds | "
     "Green dots: Emergency interventions"
 )
+
+st.header("Mission Control Event Console")
+
+st.caption(
+    "SAT-01 | Mission event history | UTC"
+)
+
+mission_events = st.session_state.mission_log.get_events()
+
+mission_statistics = (
+    st.session_state.mission_log.get_statistics()
+)
+
+stat_col1, stat_col2, stat_col3 = st.columns(3)
+
+stat_col1.metric(
+    "Total Events",
+    len(mission_events)
+)
+
+stat_col2.metric(
+    "Warnings",
+    mission_statistics["WARNING"]
+)
+
+stat_col3.metric(
+    "Critical Events",
+    mission_statistics["CRITICAL"]
+)
+
+stat_col4, stat_col5, stat_col6 = st.columns(3)
+
+stat_col4.metric(
+    "Information",
+    mission_statistics["INFO"]
+)
+
+stat_col5.metric(
+    "Interventions",
+    mission_statistics["ACTION"]
+)
+
+stat_col6.metric(
+    "Recoveries",
+    mission_statistics["SUCCESS"]
+)
+
+filter_col1, filter_col2 = st.columns(2)
+
+with filter_col1:
+    severity_filter = st.selectbox(
+        "Filter by Severity",
+        options=["All"] + list(MissionLog.SEVERITIES),
+        key="mission_severity_filter"
+    )
+
+with filter_col2:
+    search_query = st.text_input(
+        "Search Mission Events",
+        placeholder="e.g. temperature, battery, safe mode",
+        key="mission_search"
+    )
+
+if severity_filter == "All":
+    filtered_events = mission_events
+
+else:
+    filtered_events = (
+        st.session_state.mission_log
+        .get_events_by_severity(severity_filter)
+    )
+
+if search_query.strip():
+
+    matching_events = []
+
+    for event in filtered_events:
+
+        if search_query.strip().lower() in event["Message"].lower():
+            matching_events.append(event)
+
+    filtered_events = matching_events
+
+if filtered_events:
+
+    render_mission_console(filtered_events)
+
+else:
+    st.info("No matching mission events.")
+
+st.caption(
+    f"Showing {len(filtered_events)} of "
+    f"{len(mission_events)} recorded events | Newest first"
+)
+
+if mission_events:
+
+    mission_df = pd.DataFrame(mission_events)
+
+    mission_csv = mission_df.to_csv(
+        index=False
+    ).encode("utf-8")
+
+    st.download_button(
+        label="Download Mission Event Log",
+        data=mission_csv,
+        file_name="mission_event_log.csv",
+        mime="text/csv",
+        key="mission_log_download",
+        on_click="ignore"
+    )
+
+    with st.expander("View Raw Mission Event Data"):
+        st.dataframe(
+            mission_df,
+            hide_index=True
+        )
 
 st.divider()
 

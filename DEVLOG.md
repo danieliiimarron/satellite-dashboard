@@ -119,3 +119,47 @@ All timestamps are recorded in Central Standard Time (CST, UTC-6).
 - Track fault detection, emergency interventions and mission recovery.
 - Implement automated unit and integration testing.
 - Improve dashboard organization and prepare for deployment.
+
+---
+
+## 2026-11-29 | 22:48 CST | Mission Event Logging
+
+### Features implemented
+- Developed a dedicated MissionLog class for centralized mission event management.
+- Implemented five event severity classifications: INFO, WARNING, CRITICAL, ACTION and SUCCESS.
+- Recorded real-world UTC timestamps alongside simulated mission time.
+- Integrated persistent mission event history using Streamlit session state.
+- Implemented automatic fault detection and resolution tracking.
+- Recorded satellite operating mode transitions.
+- Implemented critical failure countdown and mission termination logging.
+- Centralized simulation advancement and emergency intervention handling.
+- Integrated emergency cooling, heating and reserve battery events.
+- Developed a colour-coded, scrollable mission control event console.
+- Implemented severity filtering and case-insensitive message searching.
+- Added mission event statistics and CSV export.
+- Added a collapsible raw mission event data table.
+
+### Problems encountered and resolved
+- Missing class definition and incorrect method indentation in mission_log.py.
+- Incorrect critical threshold variable scope during safe mode operation.
+- Raw HTML appearing in the mission event console.
+- Potential duplicate event recording during Streamlit reruns.
+- Repeated simulation and emergency intervention logic.
+
+### Concepts learned
+- Object-oriented programming and separation of concerns.
+- State snapshots and state transition detection.
+- Python sets and set difference operations.
+- Finite-state machine event tracking.
+- Centralized function design and code refactoring.
+- HTML and CSS integration within Streamlit.
+- HTML escaping and safe message rendering.
+- Event classification, filtering and searching.
+- UTC timestamp formatting and structured event logging.
+
+### Next objectives
+- Implement automated unit and integration tests.
+- Verify satellite behaviour under boundary conditions.
+- Test emergency recovery and critical failure scenarios.
+- Test mission event logging and API error handling.
+- Improve application organization, documentation and deployment readiness.
