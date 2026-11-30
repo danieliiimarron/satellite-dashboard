@@ -1,5 +1,5 @@
 
-# Satellite Health Monitor
+# Satellite Dashboard
 
 ![Python](https://img.shields.io/badge/Python-3.13-blue)
 ![Streamlit](https://img.shields.io/badge/Streamlit-Dashboard-red)
@@ -11,7 +11,7 @@
 
 ## Live Demo
 
-[Launch Satellite Mission Control](https://satellite-mission-control.streamlit.app/)
+[Launch Satellite Dashboard](https://satellite-dashboard.streamlit.app/)
 
 The application is publicly hosted on Streamlit Community
 Cloud and can be accessed directly through a web browser
@@ -22,7 +22,7 @@ after extended inactivity.
 
 ## Overview
 
-Satellite Health Monitor is an interactive satellite mission
+Satellite Dashboard is an interactive satellite mission
 control simulator developed in Python.
 
 The application simulates satellite battery consumption,
