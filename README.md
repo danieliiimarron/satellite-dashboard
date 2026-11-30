@@ -7,7 +7,7 @@
 ![Automated Tests](https://img.shields.io/badge/Automated_Tests-51-brightgreen)
 [![Automated Software Tests](https://github.com/danieliiimarron/satellite-health-monitor/actions/workflows/tests.yml/badge.svg)](https://github.com/danieliiimarron/satellite-health-monitor/actions/workflows/tests.yml)
 ![Core Module Coverage](https://img.shields.io/badge/Core_Module_Coverage-86%25-brightgreen)
-[![Live Demo](https://img.shields.io/badge/Streamlit-Live_Demo-FF4B4B)](https://satellite-mission-control.streamlit.app/)
+[![Live Demo](https://img.shields.io/badge/Streamlit-Live_Demo-FF4B4B)](https://satellite-dashboard.streamlit.app/)
 
 ## Live Demo
 
