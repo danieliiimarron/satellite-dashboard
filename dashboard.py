@@ -529,7 +529,7 @@ if "sunlight_control" not in st.session_state:
 # MISSION STATUS AND HEALTH METRICS
 # ====================================================================
 
-st.title("Satellite Mission Control")
+st.title("Satellite Dashboard")
 
 st.caption(
     "Satellite health simulation, emergency recovery, "
