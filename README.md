@@ -4,8 +4,8 @@
 ![Python](https://img.shields.io/badge/Python-3.13-blue)
 ![Streamlit](https://img.shields.io/badge/Streamlit-Dashboard-red)
 ![Testing](https://img.shields.io/badge/Testing-pytest-green)
-![Tests](https://img.shields.io/badge/Automated_Tests-51-green)
-[![Automated Software Tests](https://github.com/danieliiimarron/satellite-health-monitor/actions/workflows/tests.yml/badge.svg?branch=main)(https://github.com/danieliiimarron/satellite-health-monitor/actions/workflows/tests.yml)]
+![Automated Tests](https://img.shields.io/badge/Automated_Tests-51-brightgreen)
+[![Automated Software Tests](https://github.com/danieliiimarron/satellite-health-monitor/actions/workflows/tests.yml/badge.svg)](https://github.com/danieliiimarron/satellite-health-monitor/actions/workflows/tests.yml)
 ![Core Module Coverage](https://img.shields.io/badge/Core_Module_Coverage-86%25-brightgreen)
 [![Live Demo](https://img.shields.io/badge/Streamlit-Live_Demo-FF4B4B)](https://satellite-mission-control.streamlit.app/)
 
