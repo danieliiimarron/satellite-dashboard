@@ -7,7 +7,7 @@ All timestamps are recorded in Central Standard Time (CST, UTC-6).
 
 ---
 
-## 2026-11-29 | 19:53 CST | Emergency Management and Stochastic Simulation
+## 2026-11-2, | 19:53 CST | Emergency Management and Stochastic Simulation
 
 ### Features implemented
 - Introduced randomized battery charging, discharging and temperature fluctuations.
