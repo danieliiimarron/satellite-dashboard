@@ -7,6 +7,19 @@
 ![Tests](https://img.shields.io/badge/Automated_Tests-51-green)
 [![Automated Software Tests](https://github.com/danieliiimarron/satellite-health-monitor/actions/workflows/tests.yml/badge.svg?branch=main)]
 (https://github.com/danieliiimarron/satellite-health-monitor/actions/workflows/tests.yml)
+![Core Module Coverage](https://img.shields.io/badge/Core_Module_Coverage-86%25-brightgreen)
+[![Live Demo](https://img.shields.io/badge/Streamlit-Live_Demo-FF4B4B)](https://satellite-mission-control.streamlit.app/)
+
+## Live Demo
+
+[Launch Satellite Mission Control](https://satellite-mission-control.streamlit.app/)
+
+The application is publicly hosted on Streamlit Community
+Cloud and can be accessed directly through a web browser
+without installing any software.
+
+Note: The application may require a short startup period
+after extended inactivity.
 
 ## Overview
 
@@ -257,6 +270,33 @@ GitHub Actions automatically executes the testing suite
 when changes are pushed to the main branch or submitted
 through a pull request.
 
+### Testing Results
+
+| Metric | Result |
+|---|---:|
+| Total automated tests | 51 |
+| Passed | 51 |
+| Failed | 0 |
+| Core module statement coverage | 86% |
+
+### Code Coverage by Module
+
+| Module | Statements | Covered | Coverage |
+|---|---:|---:|---:|
+| api.py | 27 | 27 | 100% |
+| mission_log.py | 41 | 30 | 73% |
+| satellite.py | 117 | 101 | 86% |
+| telemetry.py | 10 | 10 | 100% |
+| **Total** | **195** | **168** | **86%** |
+
+Results verified locally on November 29, 2026,
+using Python 3.13.9 on Windows.
+
+Coverage measures the four core software modules.
+It does not include the Streamlit dashboard or
+complete browser-level interface testing.
+
+
 ## Engineering Concepts
 
 This project explores several software engineering concepts:
@@ -313,7 +353,16 @@ learned are documented in [DEVLOG.md](DEVLOG.md).
 
 ## Author
 
-Computer Engineering Student  
+Daniel III Marron
+
+Second-Year Computer Engineering Student  
 University of Saskatchewan
 
-Personal engineering portfolio project.
+Developed as an independent engineering portfolio project
+to explore software engineering, satellite systems,
+fault management, and automated testing.
+
+### Connect
+
+- [GitHub](https://github.com/danieliiimarron)
+- [LinkedIn](https://www.linkedin.com/in/daniel-iii-marron/)
